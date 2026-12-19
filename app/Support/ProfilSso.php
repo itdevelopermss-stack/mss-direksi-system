@@ -136,7 +136,7 @@ final class ProfilSso
         }
 
         try {
-            $permintaan = Http::timeout((int) config('services.sso.timeout', 10))->acceptJson();
+            $permintaan = Http::connectTimeout((int) config('services.sso.connect_timeout', 3))->timeout((int) config('services.sso.timeout', 10))->acceptJson();
             if ($isiBerkas !== null) {
                 $permintaan = $permintaan->attach('berkas', $isiBerkas, $data['jenis'].'.'.self::EKSTENSI[$data['jenis']]);
             }

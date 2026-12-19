@@ -2,10 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\SinyalRealtime;
 use Closure;
-use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Reflector;
 use Symfony\Component\HttpFoundation\Response;
@@ -55,10 +54,9 @@ class SinkronRealtime
     private function jalankan(string $kelas): void
     {
         try {
-            // Beberapa tab bisa menerima sinyal yang sama bersamaan: sinkron bergiliran (berbasis kursor, jadi murah)
-            Cache::lock("realtime-sinkron:{$kelas}", 30)->block(10, fn () => app($kelas)->jalankan());
-        } catch (LockTimeoutException) {
-            // Sinkron lain masih berjalan; halaman memakai data yang sudah ada
+            // Beberapa tab menerima sinyal yang sama bersamaan: sinkron bergiliran, dan tab yang datang setelah sinkron
+            // tab lain berhasil tidak menarik ulang (SinyalRealtime)
+            SinyalRealtime::jalankan(app($kelas));
         } catch (Throwable $e) {
             Log::warning('Sinkron realtime gagal', ['sinkron' => $kelas, 'error' => $e->getMessage()]);
         }

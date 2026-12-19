@@ -113,6 +113,12 @@ class RealtimeTest extends TestCase
         $anggota = json_decode($presence->json('channel_data'), true);
         $this->assertSame('42', $anggota['user_info']['id']);
         $this->assertSame($user->name, $anggota['user_info']['nama']);
+        $this->assertNull($anggota['user_info']['foto']);
+
+        // Foto profil ikut dikirim agar daftar "Sedang online" menampilkan foto, bukan hanya inisial
+        $user->forceFill(['foto_versi' => 'foto1'])->save();
+        $presence = $this->postJson('/broadcasting/auth', ['socket_id' => '1.1', 'channel_name' => "presence-{$this->aplikasi}.online"])->assertOk();
+        $this->assertSame("/profil/foto/{$user->id}?v=foto1", json_decode($presence->json('channel_data'), true)['user_info']['foto']);
     }
 
     public function test_hak_akses_diperbarui_dari_sso_tanpa_login_ulang(): void

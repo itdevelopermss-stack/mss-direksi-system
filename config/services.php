@@ -41,6 +41,7 @@ return [
         'system_slug' => env('SSO_SYSTEM_SLUG', 'direksi'),
         'secret' => env('SSO_SECRET'),
         'timeout' => (int) env('SSO_TIMEOUT', 10),
+        'connect_timeout' => (int) env('API_CONNECT_TIMEOUT', 3),
     ],
 
     // Aplikasi MSS Marketing: dokumen yang menunggu keputusan Direktur (menu Approval). Secret = DIREKSI_API_SECRET di Marketing.
@@ -48,6 +49,8 @@ return [
         'url' => rtrim((string) env('MARKETING_API_URL', ''), '/'),
         'secret' => env('MARKETING_API_SECRET'),
         'timeout' => (int) env('MARKETING_API_TIMEOUT', 10),
+        // Batas tersambung (DNS + TCP + TLS) saja; server yang tidak terjangkau gagal cepat, tidak menunggu timeout penuh
+        'connect_timeout' => (int) env('API_CONNECT_TIMEOUT', 3),
     ],
 
 ];

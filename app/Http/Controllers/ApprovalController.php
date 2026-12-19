@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ApprovalDirektur;
 use App\Models\User;
 use App\Support\HakAkses;
+use App\Support\JedaSinkron;
 use App\Support\MarketingApi;
 use App\Support\MarketingApiException;
 use App\Support\SinkronApprovalMarketing;
@@ -91,7 +92,8 @@ class ApprovalController extends Controller
     private function sinkron(SinkronApprovalMarketing $sinkron): array
     {
         try {
-            $sinkron->jalankan();
+            // Tidak diulang bila sudah berhasil dalam 15 detik terakhir; muat ulang realtime tetap sinkron (lihat JedaSinkron)
+            JedaSinkron::jalankan($sinkron);
 
             return ['ok' => true, 'pesan' => null];
         } catch (MarketingApiException $e) {

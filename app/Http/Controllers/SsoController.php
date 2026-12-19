@@ -107,7 +107,7 @@ class SsoController extends Controller
     private function mintaClaims(string $endpoint, array $data): ?array
     {
         try {
-            $response = Http::timeout((int) config('services.sso.timeout', 10))
+            $response = Http::connectTimeout((int) config('services.sso.connect_timeout', 3))->timeout((int) config('services.sso.timeout', 10))
                 ->acceptJson()
                 ->post(config('services.sso.url')."/api/sso/{$endpoint}", [
                     ...$data,

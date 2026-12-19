@@ -16,6 +16,13 @@ export default function MobileNav() {
     const items = useMemo(() => menuUntuk(bisa).flatMap((g) => g.items), [props.auth]); // eslint-disable-line react-hooks/exhaustive-deps
     const primary = items.slice(0, MAKS_UTAMA);
     const lainnya = items.slice(MAKS_UTAMA);
+    // Menu lainnya dikelompokkan per kategori sidebar (Keuangan, Approval, Laporan, ...); kategori tanpa menu tersisa disembunyikan
+    const grupLainnya = useMemo(() => {
+        const sisa = new Set(lainnya.map((i) => i.href));
+        return menuUntuk(bisa)
+            .map((g) => ({ title: g.title, items: g.items.flatMap((i) => i.children ?? [i]).filter((i) => sisa.has(i.href)) }))
+            .filter((g) => g.items.length > 0);
+    }, [props.auth]); // eslint-disable-line react-hooks/exhaustive-deps
     const path = url.split('?')[0];
     const isActive = (href) => path === href || path.startsWith(`${href}/`);
     const [open, setOpen] = useState(false);
@@ -60,11 +67,12 @@ export default function MobileNav() {
                     <button type="button" className="msheet-close" onClick={() => setOpen(false)} aria-label="Tutup menu"><X size={18} /></button>
                 </div>
                 <div className="msheet-body">
-                    {lainnya.length > 0 && (
-                        <section>
-                            <div className="msheet-title">Menu</div>
+                    {/* Dikelompokkan sesuai kategori di sidebar */}
+                    {grupLainnya.map((grup) => (
+                        <section key={grup.title}>
+                            <div className="msheet-title">{grup.title}</div>
                             <div className="msheet-grid">
-                                {lainnya.map((item) => (
+                                {grup.items.map((item) => (
                                     <Link key={item.href} href={item.href} prefetch className={`msheet-item ${isActive(item.href) ? 'active' : ''}`} tabIndex={open ? 0 : -1}>
                                         <span className="msheet-icon"><svg width="20" height="20"><use href={`/cuba/svg/sprite.svg#stroke-${item.icon}`} /></svg></span>
                                         <span>{item.title}</span>
@@ -73,7 +81,7 @@ export default function MobileNav() {
                                 ))}
                             </div>
                         </section>
-                    )}
+                    ))}
                     {/* Dropdown profil di header hanya terbuka lewat hover, jadi tidak terjangkau di layar sentuh */}
                     <section>
                         <div className="msheet-title">Akun</div>

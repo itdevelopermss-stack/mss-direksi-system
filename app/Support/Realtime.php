@@ -121,6 +121,8 @@ final class Realtime
             'nama' => $user->name,
             // Jabatan dari SSO; user tanpa jabatan memakai nama role aplikasi
             'jabatan' => $user->position ?: $user->role,
+            // Alamat foto profil (dengan versi agar ikut berganti), null bila belum ada: avatar memakai inisial
+            'foto' => $user->foto_versi ? route('profil.foto.user', ['user' => $user->id, 'v' => $user->foto_versi], false) : null,
         ];
     }
 

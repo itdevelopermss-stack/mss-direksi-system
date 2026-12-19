@@ -23,7 +23,7 @@ class RealtimeController extends Controller
         }
 
         try {
-            $response = Http::timeout((int) config('services.sso.timeout', 10))->acceptJson()
+            $response = Http::connectTimeout((int) config('services.sso.connect_timeout', 3))->timeout((int) config('services.sso.timeout', 10))->acceptJson()
                 ->post(config('services.sso.url').'/api/sso/claims', [
                     'sub' => $user->sso_id,
                     'system_slug' => config('services.sso.system_slug'),

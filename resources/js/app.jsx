@@ -1,6 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 import AppLayout from './Layouts/AppLayout';
+import { pasangTabelHp } from './lib/tabelHp';
 import '../css/app.css';
 
 // Tiap halaman jadi chunk terpisah agar muatan awal ringan
@@ -27,6 +28,8 @@ createInertiaApp({
     },
     setup({ el, App, props }) {
         createRoot(el).render(<App {...props} />);
+        // Tabel biasa tampil sebagai kartu di HP
+        pasangTabelHp();
     },
     progress: {
         color: '#7366ff',

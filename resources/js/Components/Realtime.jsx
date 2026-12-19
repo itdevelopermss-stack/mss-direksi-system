@@ -45,6 +45,9 @@ function beritahuNotifikasiBaru(lama, baru) {
 function buatPemuatUlang(ambilProps) {
     let menunggu = false;
     let sinkron = new Set();
+    // Kapan sinyal terakhir tiap sumber diterima (performance.now): umurnya dikirim agar server bisa melewati sinkron
+    // yang sudah dijalankan tab lain setelah sinyal yang sama (App\Support\SinyalRealtime)
+    const sinyal = new Map();
     let jeda = null;
     let mengisi = false;
     let sudahDiberitahu = false;
@@ -80,10 +83,15 @@ function buatPemuatUlang(ambilProps) {
             return;
         }
 
-        const headers = sinkron.size ? { 'X-Realtime-Sinkron': [...sinkron].join(',') } : {};
+        const sekarang = performance.now();
+        const headers = sinkron.size ? {
+            'X-Realtime-Sinkron': [...sinkron].join(','),
+            'X-Realtime-Umur': [...sinkron].map((nama) => `${nama}=${Math.max(0, Math.floor(sekarang - (sinyal.get(nama) ?? sekarang)))}`).join(','),
+        } : {};
         const notifikasiLama = ambilProps().notifikasi;
         menunggu = false;
         sinkron = new Set();
+        sinyal.clear();
 
         router.reload({
             headers,
@@ -109,7 +117,10 @@ function buatPemuatUlang(ambilProps) {
     return {
         /** @param {string[]} namaSinkron sumber yang perlu ditarik dulu oleh server */
         jadwalkan(namaSinkron = []) {
-            namaSinkron.forEach((nama) => sinkron.add(nama));
+            namaSinkron.forEach((nama) => {
+                sinkron.add(nama);
+                sinyal.set(nama, performance.now());
+            });
             menunggu = true;
             clearTimeout(jeda);
             jeda = setTimeout(coba, 400);
@@ -213,6 +224,18 @@ const LABEL_STATUS = {
     terputus: 'Realtime terputus, mencoba lagi… (muat ulang halaman untuk data terbaru)',
 };
 
+/** Avatar di daftar "Sedang online": foto profil bila ada, inisial nama bila belum ada atau gagal dimuat. */
+function AvatarOnline({ anggota, saya }) {
+    const [gagal, setGagal] = useState(null);
+    const foto = anggota.foto && gagal !== anggota.foto ? anggota.foto : null;
+    return (
+        <span className={`rt-online-avatar ${saya ? 'rt-online-saya' : ''} ${foto ? 'rt-online-foto' : ''}`}>
+            {foto ? <img src={foto} alt="" loading="lazy" onError={() => setGagal(foto)} /> : inisial(anggota.nama)}
+            <i />
+        </span>
+    );
+}
+
 /** Header: titik status koneksi realtime + avatar user yang sedang membuka aplikasi ini (titik hijau = online). */
 export function IndikatorRealtime() {
     const { status, online, saya } = useRealtime();
@@ -240,7 +263,7 @@ export function IndikatorRealtime() {
                 <button type="button" className="rt-online-tumpuk" onClick={() => setBuka((b) => !b)} aria-expanded={buka}
                     title={`${daftar.length} orang sedang membuka aplikasi ini`}>
                     {tampil.map((a) => (
-                        <span key={a.id} className={`rt-online-avatar ${a.id === saya ? 'rt-online-saya' : ''}`}>{inisial(a.nama)}<i /></span>
+                        <AvatarOnline key={a.id} anggota={a} saya={a.id === saya} />
                     ))}
                     {sisa > 0 && <span className="rt-online-avatar rt-online-sisa">+{sisa}</span>}
                 </button>
@@ -250,7 +273,7 @@ export function IndikatorRealtime() {
                     <div className="rt-online-judul">Sedang online ({daftar.length})</div>
                     {daftar.map((a) => (
                         <div key={a.id} className="rt-online-baris">
-                            <span className={`rt-online-avatar ${a.id === saya ? 'rt-online-saya' : ''}`}>{inisial(a.nama)}<i /></span>
+                            <AvatarOnline anggota={a} saya={a.id === saya} />
                             <span className="rt-online-nama">
                                 <span>{a.nama}{a.id === saya && <em> (Anda)</em>}</span>
                                 {a.jabatan && <small>{a.jabatan}</small>}

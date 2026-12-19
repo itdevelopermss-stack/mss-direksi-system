@@ -204,6 +204,20 @@ class ProfilTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('auth.user.foto', '/profil/foto?v=fotobaru')->where('auth.user.nama', 'Budi Baru'));
     }
 
+    public function test_foto_profil_user_lain_untuk_daftar_online(): void
+    {
+        $rekan = User::factory()->create(['foto_versi' => 'foto1']);
+        Storage::disk('local')->put("profil/{$rekan->id}/foto-foto1.jpg", (string) UploadedFile::fake()->image('rekan.jpg', 64, 64)->get());
+        $tanpaFoto = User::factory()->create(['foto_versi' => null]);
+
+        $this->get("/profil/foto/{$rekan->id}?v=foto1")->assertRedirect('/login');
+
+        $this->actingAs($this->user());
+        $this->get("/profil/foto/{$rekan->id}?v=foto1")->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get("/profil/foto/{$tanpaFoto->id}")->assertNotFound();
+        $this->get('/profil/foto/999999')->assertNotFound();
+    }
+
     public function test_tamu_tidak_bisa_membuka_halaman_profil(): void
     {
         foreach (['/lengkapi-profil', '/pengaturan-akun', '/profil/ttd', '/profil/foto'] as $url) {

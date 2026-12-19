@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Support\Realtime;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +23,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Deteksi N+1: di tes langsung gagal, di lokal hanya dicatat ke log; di produksi tidak aktif sama sekali
+        Model::preventLazyLoading(! $this->app->isProduction());
+        if (! $this->app->runningUnitTests()) {
+            Model::handleLazyLoadingViolationUsing(fn (Model $model, string $relasi) => logger()->warning('Lazy loading (N+1): '.$model::class.'::'.$relasi));
+        }
+
         // Sinyal realtime (Laravel Reverb) setiap kali data berubah
         Realtime::pasang($this->app);
 

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardKaryawanController;
 use App\Http\Controllers\HalamanController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RealtimeController;
@@ -36,6 +37,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/lengkapi-profil', 'store')->middleware('throttle:20,1,profil')->name('profil.simpan');
         Route::get('/profil/ttd', 'ttd')->name('profil.ttd');
         Route::get('/profil/foto', 'foto')->name('profil.foto');
+        Route::get('/profil/foto/{user}', 'fotoUser')->whereNumber('user')->name('profil.foto.user');
     });
 });
 
@@ -52,6 +54,8 @@ Route::middleware(['auth', 'profil.lengkap'])->group(function () {
     });
 
     Route::get('/dashboard', [HalamanController::class, 'dashboard'])->middleware('can:'.HakAkses::DASHBOARD)->name('dashboard');
+    // Data diri, moto hidup & saldo koperasi user yang login (dari aplikasi HR lewat SSO): semua user, tanpa permission khusus
+    Route::get('/dashboard-karyawan', DashboardKaryawanController::class)->name('dashboard-karyawan');
 
     // Approval: dokumen Marketing (PO, pengajuan, insentif, perubahan layanan) yang menunggu keputusan Direktur
     Route::middleware('can:'.HakAkses::APPROVAL)->prefix('approval')->name('approval.')->controller(ApprovalController::class)->group(function () {

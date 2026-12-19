@@ -92,6 +92,8 @@ class MarketingApi
 
     private function http(): PendingRequest
     {
-        return Http::timeout((int) config('services.marketing.timeout', 10))->acceptJson();
+        return Http::timeout((int) config('services.marketing.timeout', 10))
+            ->connectTimeout((int) config('services.marketing.connect_timeout', 3))
+            ->acceptJson();
     }
 }

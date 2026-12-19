@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Support\HakAkses;
 use App\Support\ProfilSso;
 use Illuminate\Http\RedirectResponse;
@@ -88,6 +89,12 @@ class ProfilController extends Controller
     public function foto(Request $request): SymfonyResponse
     {
         return $this->gambar(ProfilSso::berkas($request->user(), ProfilSso::FOTO), 'image/jpeg', 'private, max-age=31536000, immutable');
+    }
+
+    /** Foto profil user lain, untuk daftar "Sedang online" di header; hanya bisa dibuka user yang sudah login. */
+    public function fotoUser(User $user): SymfonyResponse
+    {
+        return $this->gambar(ProfilSso::berkas($user, ProfilSso::FOTO), 'image/jpeg', 'private, max-age=31536000, immutable');
     }
 
     private function simpanTtd(Request $request): void
