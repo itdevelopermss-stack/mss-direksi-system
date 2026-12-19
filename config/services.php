@@ -53,4 +53,21 @@ return [
         'connect_timeout' => (int) env('API_CONNECT_TIMEOUT', 3),
     ],
 
+    // Aplikasi MSS Finance: angka utama untuk menu Ringkasan Divisi. Secret = DIREKSI_API_SECRET di Finance.
+    'finance' => [
+        'url' => rtrim((string) env('FINANCE_API_URL', ''), '/'),
+        'secret' => env('FINANCE_API_SECRET'),
+        // Menghitung outstanding (termasuk laporan reseller dari Billing) bisa butuh beberapa detik saat cache-nya habis
+        'timeout' => (int) env('FINANCE_API_TIMEOUT', 15),
+        'connect_timeout' => (int) env('API_CONNECT_TIMEOUT', 3),
+    ],
+
+    // Aplikasi MSS HR: angka utama untuk menu Ringkasan Divisi. Secret = DIREKSI_API_SECRET di HR.
+    'hr' => [
+        'url' => rtrim((string) env('HR_API_URL', ''), '/'),
+        'secret' => env('HR_API_SECRET'),
+        'timeout' => (int) env('HR_API_TIMEOUT', 10),
+        'connect_timeout' => (int) env('API_CONNECT_TIMEOUT', 3),
+    ],
+
 ];

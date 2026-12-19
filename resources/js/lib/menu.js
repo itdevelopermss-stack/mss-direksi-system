@@ -7,6 +7,7 @@ export const MENU = [
             // Semua user (izin: null): ucapan selamat datang, moto hidup, saldo koperasi & data diri dari aplikasi HR
             { title: 'Dashboard Karyawan', icon: 'social', href: '/dashboard-karyawan', izin: null, label: 'Saya' },
             { title: 'Approval', icon: 'task', href: '/approval', izin: 'approval.view', label: 'Approval' },
+            { title: 'Ringkasan Divisi', icon: 'charts', href: '/ringkasan-divisi', izin: 'ringkasan.view', label: 'Divisi' },
         ],
     },
 ];

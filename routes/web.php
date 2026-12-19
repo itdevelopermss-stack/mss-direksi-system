@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardKaryawanController;
 use App\Http\Controllers\HalamanController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RealtimeController;
+use App\Http\Controllers\RingkasanController;
 use App\Http\Controllers\SsoController;
 use App\Http\Controllers\SsoKatalogController;
 use App\Support\HakAkses;
@@ -64,4 +65,7 @@ Route::middleware(['auth', 'profil.lengkap'])->group(function () {
         Route::post('/{approval}/keputusan', 'keputusan')->whereNumber('approval')->middleware('throttle:30,1')->name('keputusan');
         Route::get('/{approval}/lampiran/{lampiran}', 'lampiran')->whereNumber(['approval', 'lampiran'])->name('lampiran');
     });
+
+    // Ringkasan Divisi: angka utama Marketing, Finance, HR langsung dari aplikasinya
+    Route::get('/ringkasan-divisi', [RingkasanController::class, 'index'])->middleware('can:'.HakAkses::RINGKASAN)->name('ringkasan.index');
 });

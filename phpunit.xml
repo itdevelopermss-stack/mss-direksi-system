@@ -22,6 +22,8 @@
         <env name="INERTIA_SSR_ENABLED" value="false"/>
         <!-- Test tidak pernah memanggil aplikasi lain sungguhan (pakai Http::fake + config di test) -->
         <env name="MARKETING_API_URL" value=""/>
+        <env name="FINANCE_API_URL" value=""/>
+        <env name="HR_API_URL" value=""/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

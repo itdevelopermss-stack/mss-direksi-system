@@ -1,10 +1,10 @@
-import { Link, usePage } from '@inertiajs/react';
-import { ArrowRight, BarChart2, CheckSquare, Layers } from 'react-feather';
+import { Deferred, Link, usePage } from '@inertiajs/react';
+import { ArrowRight, CheckSquare, Layers } from 'react-feather';
 import PageHeader from '../Components/PageHeader';
+import { Banding, formatNilai } from '../Components/Ringkasan';
 
 /** Rencana isi aplikasi Direksi; kartu ini diganti fitur sungguhan saat dibangun. */
 const RENCANA = [
-    { ikon: BarChart2, judul: 'Ringkasan Divisi', ket: 'Angka utama Marketing, Finance, Billing, NOC, HR, dan Purchasing dalam satu dashboard.' },
     { ikon: Layers, judul: 'Detail di Aplikasi Asal', ket: 'Buka detail dokumen langsung di aplikasi divisinya, tanpa login ulang.' },
 ];
 
@@ -16,7 +16,36 @@ function salam() {
     return 'Selamat malam';
 }
 
-export default function Dashboard({ approval }) {
+/** Angka utama tiap divisi (dua KPI pertama), dari cache menu Ringkasan Divisi. */
+function RingkasanSingkat({ ringkasan }) {
+    return (
+        <div className="row">
+            {ringkasan.map((d) => (
+                <div className="col-md-4" key={d.kunci}>
+                    <Link href="/ringkasan-divisi" className="card dash-rencana dash-rencana-aktif d-block">
+                        <div className="card-body">
+                            <div className="d-flex justify-content-between align-items-center mb-2">
+                                <h6 className="mb-0">{d.nama}</h6>
+                                {d.status === 'ok' && d.data.peringatan.length > 0 && (
+                                    <span className="badge badge-light-warning">{d.data.peringatan.length} perlu perhatian</span>
+                                )}
+                            </div>
+                            {d.status !== 'ok' ? <p className="small text-muted mb-0">{d.pesan}</p> : d.data.kpi.slice(0, 2).map((k) => (
+                                <div className="mb-2" key={k.kunci}>
+                                    <span className="small text-muted d-block">{k.label}</span>
+                                    <span className="f-w-700 f-18" title={formatNilai(k.nilai, k.format)}>{formatNilai(k.nilai, k.format, true)}</span>{' '}
+                                    <Banding kpi={k} />
+                                </div>
+                            ))}
+                        </div>
+                    </Link>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+export default function Dashboard({ approval, ringkasan }) {
     const { auth } = usePage().props;
     const hariIni = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -61,6 +90,18 @@ export default function Dashboard({ approval }) {
                         </div>
                     ))}
                 </div>
+
+                {ringkasan !== null && (
+                    <>
+                        <div className="d-flex justify-content-between align-items-center mb-3">
+                            <h5 className="mb-0">Ringkasan Divisi</h5>
+                            <Link href="/ringkasan-divisi" className="small f-w-600">Lihat semua <ArrowRight size={13} /></Link>
+                        </div>
+                        <Deferred data="ringkasan" fallback={<div className="row">{[1, 2, 3].map((i) => <div className="col-md-4" key={i}><div className="card"><div className="card-body"><div className="ringkasan-kerangka ringkasan-kerangka-kpi" /></div></div></div>)}</div>}>
+                            {() => <RingkasanSingkat ringkasan={ringkasan} />}
+                        </Deferred>
+                    </>
+                )}
             </div>
         </>
     );

@@ -24,6 +24,9 @@ final class HakAkses
      */
     public const APPROVAL_PROSES = 'approval.proses';
 
+    /** Menu Ringkasan Divisi: angka utama tiap divisi (Marketing, Finance, HR) diambil langsung dari aplikasinya. */
+    public const RINGKASAN = 'ringkasan.view';
+
     /**
      * Kelompok & label permission di katalog SSO Induk (form Role). Permission yang tidak tercantum diberi label otomatis.
      *
@@ -33,6 +36,7 @@ final class HakAkses
         self::DASHBOARD => ['Dashboard', 'Lihat dashboard'],
         self::APPROVAL => ['Approval', 'Lihat dokumen yang menunggu keputusan Direktur'],
         self::APPROVAL_PROSES => ['Approval', 'Setujui / tolak dokumen tahap Direktur'],
+        self::RINGKASAN => ['Ringkasan Divisi', 'Lihat angka utama tiap divisi'],
     ];
 
     /** Label otomatis untuk aksi di akhir nama permission (mis. petty_cash.create → Tambah). */
@@ -79,6 +83,7 @@ final class HakAkses
         $urutan = [
             self::DASHBOARD => '/dashboard',
             self::APPROVAL => '/approval',
+            self::RINGKASAN => '/ringkasan-divisi',
         ];
 
         foreach ($urutan as $izin => $url) {
