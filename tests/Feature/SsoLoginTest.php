@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\SsoController;
 use App\Models\User;
+use App\Support\StateSso;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -65,7 +67,7 @@ class SsoLoginTest extends TestCase
 
     public function test_redirect_sso_menuju_halaman_launch_aplikasi_direksi(): void
     {
-        $this->get('/sso/redirect')->assertRedirect(self::SSO_URL.'/launch/direksi');
+        $this->get('/sso/redirect')->assertRedirectContains(self::SSO_URL.'/launch/direksi?state=');
     }
 
     public function test_redirect_sso_ditolak_bila_konfigurasi_belum_lengkap(): void
@@ -79,7 +81,7 @@ class SsoLoginTest extends TestCase
     {
         $this->fakeExchange();
 
-        $this->get('/sso/callback?code='.$this->kode())->assertRedirect('/dashboard');
+        $this->callbackSso('/sso/callback?code='.$this->kode())->assertRedirect('/dashboard');
 
         $user = User::where('email', 'dimas@contoh.test')->firstOrFail();
         $this->assertAuthenticatedAs($user);
@@ -104,7 +106,7 @@ class SsoLoginTest extends TestCase
         ]);
         $this->fakeExchange(['role' => 'Viewer', 'permissions' => ['dashboard.view']]);
 
-        $this->get('/sso/callback?code='.$this->kode())->assertRedirect('/dashboard');
+        $this->callbackSso('/sso/callback?code='.$this->kode())->assertRedirect('/dashboard');
 
         $user = User::where('email', 'dimas@contoh.test')->sole();
         $this->assertSame('Viewer', $user->role);
@@ -116,7 +118,7 @@ class SsoLoginTest extends TestCase
     {
         $this->fakeExchange(status: 401);
 
-        $this->get('/sso/callback?code='.$this->kode())->assertRedirect('/login')->assertSessionHasErrors('sso');
+        $this->callbackSso('/sso/callback?code='.$this->kode())->assertRedirect('/login')->assertSessionHasErrors('sso');
         $this->assertGuest();
         $this->assertDatabaseCount('users', 0);
     }
@@ -125,7 +127,7 @@ class SsoLoginTest extends TestCase
     {
         $this->fakeExchange(['aud' => 'billing']);
 
-        $this->get('/sso/callback?code='.$this->kode())->assertRedirect('/login')->assertSessionHasErrors('sso');
+        $this->callbackSso('/sso/callback?code='.$this->kode())->assertRedirect('/login')->assertSessionHasErrors('sso');
         $this->assertGuest();
     }
 
@@ -133,7 +135,7 @@ class SsoLoginTest extends TestCase
     {
         $this->fakeExchange(['permissions' => ['pengeluaran.view']]);
 
-        $this->get('/sso/callback?code='.$this->kode())->assertRedirect('/login')->assertSessionHasErrors('sso');
+        $this->callbackSso('/sso/callback?code='.$this->kode())->assertRedirect('/login')->assertSessionHasErrors('sso');
         $this->assertGuest();
     }
 
@@ -141,7 +143,7 @@ class SsoLoginTest extends TestCase
     {
         Http::fake();
 
-        $this->get('/sso/callback')->assertRedirect('/login')->assertSessionHasErrors('sso');
+        $this->callbackSso('/sso/callback')->assertRedirect('/login')->assertSessionHasErrors('sso');
         Http::assertNothingSent();
     }
 
@@ -155,5 +157,39 @@ class SsoLoginTest extends TestCase
             ->assertRedirect(self::SSO_URL.'/launcher?stay=1');
 
         $this->assertGuest();
+    }
+
+    public function test_callback_tanpa_state_dari_browser_ini_tidak_menukar_kode_dan_memulai_login_ulang(): void
+    {
+        Http::fake();
+
+        // Tautan berisi kode milik orang lain (login CSRF): kode tidak ditukar, browser diarahkan ke SSO dengan state baru
+        $lokasi = $this->get('/sso/callback?code='.str_repeat('a', 48).'&state=stateMilikPenyerang123')
+            ->assertRedirect()->headers->get('Location');
+        $this->assertStringStartsWith(config('services.sso.url').'/launch/'.config('services.sso.system_slug').'?state=', $lokasi);
+        $this->assertGuest();
+
+        // SSO kembali tanpa state yang cocok sesaat setelah itu: ditolak tanpa memantul berulang
+        $this->get('/sso/callback?code='.str_repeat('a', 48))->assertRedirect();
+        $this->assertGuest();
+        $this->assertNull(session(StateSso::SESI));
+        Http::assertNothingSent();
+    }
+
+    public function test_tombol_login_sso_membawa_state_baru(): void
+    {
+        $lokasi = $this->get('/sso/redirect')->assertRedirect()->headers->get('Location');
+
+        $this->assertMatchesRegularExpression('/\/launch\/'.preg_quote(config('services.sso.system_slug'), '/').'\?state=[A-Za-z0-9]{40}$/', $lokasi);
+        $this->assertSame(substr($lokasi, -40), session(StateSso::SESI)['nilai']);
+    }
+
+    /**
+     * Callback SSO dari login yang dimulai browser ini sendiri: state di sesi sama dengan state di URL.
+     */
+    private function callbackSso(string $uri): TestResponse
+    {
+        return $this->withSession([StateSso::SESI => ['nilai' => 'stateUji1234567890', 'waktu' => time()]])
+            ->get($uri.(str_contains($uri, '?') ? '&' : '?').'state=stateUji1234567890');
     }
 }

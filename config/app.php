@@ -42,6 +42,13 @@ return [
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
+    | Content-Security-Policy (App\Http\Middleware\SecurityHeaders). Matikan sementara lewat APP_CSP=false bila
+    | sebuah halaman perlu sumber script / gaya baru yang belum diizinkan.
+    */
+
+    'csp' => (bool) env('APP_CSP', true),
+
+    /*
     |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------

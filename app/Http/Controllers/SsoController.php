@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Support\HakAkses;
 use App\Support\ProfilSso;
+use App\Support\StateSso;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,13 +38,13 @@ class SsoController extends Controller
     /**
      * Arahkan pengguna ke halaman launch aplikasi Direksi di SSO Induk.
      */
-    public function redirect(): RedirectResponse
+    public function redirect(Request $request): RedirectResponse
     {
         if (! self::terkonfigurasi()) {
             return $this->tolakLogin('Konfigurasi PT MSS SSO belum lengkap. Hubungi Super Admin.');
         }
 
-        return redirect()->away(config('services.sso.url').'/launch/'.config('services.sso.system_slug'));
+        return redirect()->away(StateSso::urlLaunch($request));
     }
 
     /**
@@ -57,6 +58,20 @@ class SsoController extends Controller
 
         $code = $request->query('code');
         $token = $request->query('token');
+
+        if ((! is_string($code) || $code === '') && (! is_string($token) || $token === '')) {
+            return $this->tolakLogin('Parameter autentikasi SSO tidak ditemukan.');
+        }
+
+        // Cegah login CSRF: kode / token hanya dipakai bila login ini dimulai oleh browser ini sendiri (state cocok).
+        // Tautan callback dari orang lain membuat browser memulai login sendiri ke SSO, bukan masuk ke akun pengirim.
+        $hasilState = StateSso::periksa($request);
+        if ($hasilState === StateSso::MULAI) {
+            return redirect()->away(StateSso::urlLaunch($request));
+        }
+        if ($hasilState === StateSso::TOLAK) {
+            return $this->tolakLogin('Sesi login SSO tidak cocok atau sudah kedaluwarsa. Silakan login ulang.');
+        }
 
         if (is_string($code) && $code !== '') {
             $claims = $this->mintaClaims('exchange', ['code' => $code]);
