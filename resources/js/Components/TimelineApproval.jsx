@@ -1,5 +1,5 @@
-import { Fragment, useState } from 'react';
-import { Check, Clock, Minus, Send, X } from 'react-feather';
+import { Fragment, useEffect, useState } from 'react';
+import { Check, ChevronDown, ChevronUp, Clock, Minus, Send, X } from 'react-feather';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from 'reactstrap';
 import { lamaWaktu, waktu } from '../lib/format';
 
@@ -12,6 +12,19 @@ export const GAYA_TAHAP = {
     belum: { warna: 'secondary', Ikon: null },
     dilewati: { warna: 'secondary', Ikon: Minus },
 };
+
+// Timeline lebih panjang dari ini bisa diringkas: hanya tahap di sekitar posisi saat ini yang tampil (sama dengan Marketing).
+const BATAS_RINGKAS = 6;
+const LEBAR_RINGKAS = 5;
+const KUNCI_SIMPAN = 'timeline-ringkas';
+
+/** Indeks titik yang sedang berjalan: menunggu / ditolak, lalu titik pertama yang belum, atau titik terakhir bila semua selesai. */
+function posisiSaatIni(timeline) {
+    const aktif = timeline.findIndex((t) => ['menunggu', 'ditolak'].includes(t.status));
+    if (aktif >= 0) return aktif;
+    const belum = timeline.findIndex((t) => t.status === 'belum');
+    return belum >= 0 ? Math.max(belum - 1, 0) : timeline.length - 1;
+}
 
 // Judul riwayat di detail titik; titik approval lain = pengajuan sebelum revisi
 const JUDUL_RIWAYAT = { verifikasi_otc: 'Riwayat verifikasi bukti', pengecekan_baa: 'Riwayat pengecekan BAA', pengecekan_jadwal: 'Riwayat reschedule' };
@@ -31,19 +44,55 @@ function Baris({ label, children }) {
  * Aktif (PO).
  * Setiap titik bisa diklik untuk melihat detail: siapa yang memutuskan, kapan, catatan / alasan ditolak,
  * dan keputusan di pengajuan sebelumnya (sebelum revisi).
+ * Timeline lebih dari 6 tahap tampil ringkas (5 tahap di sekitar posisi saat ini + progres); tombol "Tampilkan semua" /
+ * "Ringkas", pilihan terakhir diingat di browser.
  */
 export default function TimelineApproval({ timeline }) {
     const [kunciDibuka, setKunciDibuka] = useState(null);
     const dibuka = timeline.find((t) => t.kunci === kunciDibuka);
     const tutup = () => setKunciDibuka(null);
 
+    // Ringkas / tampilkan semua; pilihan terakhir diingat di browser
+    const [ringkas, setRingkas] = useState(true);
+    useEffect(() => {
+        if (window.localStorage.getItem(KUNCI_SIMPAN) === '0') setRingkas(false);
+    }, []);
+    const ubahRingkas = () => {
+        const nilai = !ringkas;
+        setRingkas(nilai);
+        window.localStorage.setItem(KUNCI_SIMPAN, nilai ? '1' : '0');
+    };
+
     if (!timeline.length) return null;
+
+    const bisaRingkas = timeline.length > BATAS_RINGKAS;
+    const diringkas = bisaRingkas && ringkas;
+    const posisi = posisiSaatIni(timeline);
+    const awal = diringkas ? Math.max(0, Math.min(posisi - Math.floor(LEBAR_RINGKAS / 2), timeline.length - LEBAR_RINGKAS)) : 0;
+    const tampil = diringkas ? timeline.slice(awal, awal + LEBAR_RINGKAS) : timeline;
+    const jumlahSelesai = timeline.filter((t) => ['selesai', 'disetujui'].includes(t.status)).length;
+    const sesudahnya = timeline.length - awal - tampil.length;
 
     return (
         <>
+            {bisaRingkas && (
+                <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <div className="progress flex-grow-1" style={{ height: 6, minWidth: 120 }} role="progressbar" aria-label="Progres tahap" aria-valuenow={jumlahSelesai} aria-valuemin={0} aria-valuemax={timeline.length}>
+                        <div className="progress-bar bg-success" style={{ width: `${(jumlahSelesai / timeline.length) * 100}%` }} />
+                    </div>
+                    <span className="small f-light text-nowrap">{jumlahSelesai} dari {timeline.length} tahap selesai</span>
+                    <button type="button" className="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1" onClick={ubahRingkas} aria-expanded={!diringkas}>
+                        {diringkas ? <><ChevronDown size={14} />Tampilkan semua ({timeline.length})</> : <><ChevronUp size={14} />Ringkas</>}
+                    </button>
+                </div>
+            )}
+            {diringkas && awal > 0 && (
+                <button type="button" className="btn btn-link btn-sm p-0 mb-2 small" onClick={ubahRingkas}>… {awal} tahap sebelumnya</button>
+            )}
             <div className="ta-wadah">
-                <ol className={`timeline-approval ${timeline.length > 6 ? 'ta-panjang' : ''} ${timeline.length > 12 ? 'ta-tujuh' : ''}`}>
-                    {timeline.map((t, i) => {
+                <ol className={`timeline-approval ${tampil.length > 6 ? 'ta-panjang' : ''} ${tampil.length > 12 ? 'ta-tujuh' : ''}`}>
+                    {tampil.map((t, j) => {
+                        const i = awal + j;
                         const { warna, Ikon } = GAYA_TAHAP[t.status] ?? GAYA_TAHAP.belum;
                         const lanjut = ['selesai', 'disetujui'].includes(t.status);
                         return (
@@ -65,6 +114,11 @@ export default function TimelineApproval({ timeline }) {
                     })}
                 </ol>
             </div>
+            {diringkas && sesudahnya > 0 && (
+                <div className="text-end mt-2">
+                    <button type="button" className="btn btn-link btn-sm p-0 small" onClick={ubahRingkas}>{sesudahnya} tahap berikutnya …</button>
+                </div>
+            )}
 
             <Modal isOpen={!!dibuka} toggle={tutup} centered>
                 {dibuka && (
